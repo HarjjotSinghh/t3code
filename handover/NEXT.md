@@ -1,44 +1,41 @@
-# T3 Code personal fork — setup handover
+# Personal fork handover
 
-## What was done (13 Oct 2026)
+## What this fork is
 
-- Forked `pingdotgg/t3code` (MIT) to `HarjjotSinghh/t3code`.
-- Cloned to `/Users/harjjotsinghh/Documents/Projects/t3code`.
-- Remotes: `origin` = personal fork, `upstream` = `pingdotgg/t3code`.
-- Branches: `main` tracks upstream nightly, `mine` is the working branch for local patches.
-- Installed the Vite+ toolchain (`vp` v1.1.0) via `curl -fsSL https://vite.plus | bash`.
-  Added `. "$HOME/.config/vite-plus/env"` to `~/.zshrc`.
-  Non-interactive shells: source fails on zsh completion, so export
-  `PATH="$HOME/.local/share/vite-plus/bin:$PATH"` instead.
-- `vp i` completed (4 min). Some `Failed to create bin ... vite/vitest` warnings are expected:
-  `vp` supplies those binaries itself.
-- Dev server verified running from source: `vp run dev --home-dir "$HOME/.t3/dev/userdata"`.
-  Server on `http://127.0.0.1:13773`, web on `http://localhost:5733`, pairing URL printed in the log.
-- Added `/Users/harjjotsinghh/.local/bin/t3fork-sync` to fetch upstream, fast-forward `main`,
-  rebase `mine`, and re-run `vp i`.
+`origin` = https://github.com/HarjjotSinghh/t3code.git (personal fork), `upstream` =
+https://github.com/pingdotgg/t3code.git. `main` tracks upstream; all local work lands on `mine`.
+Sync with `/Users/harjjotsinghh/.local/bin/t3fork-sync` (fetch upstream, fast-forward `main`,
+rebase `mine`, re-run `vp i`).
 
-## Daily workflow
+Toolchain: Vite+ (`vp`). Put `$HOME/.local/share/vite-plus/bin` on `PATH`; do not source
+`~/.config/vite-plus/env` non-interactively, its zsh completion eval fails.
 
-1. Fix a bug on `mine`.
-2. Dev loop: `vp run dev --home-dir "$HOME/.t3/dev/userdata"` (never point dev at `~/.t3/userdata`).
-3. Checks: `vp test run <files>`, `vp lint <files>`, `vp run --filter <package> typecheck`.
-4. Daily driver build: `vp run dist:desktop:dmg` writes an unsigned DMG to `release/`.
-   Quit the installed T3 Code first; installing over it while a session runs kills that session.
-5. Sync with upstream nightly: `t3fork-sync`.
+## Done: sidebar lane avatars (commit 93d468abd7)
 
-## Gotchas
+Lane threads titled `<TAG> · <Character> · <role>` show the character's face left of the title.
 
-- Installed release channel is v0.0.45; upstream nightly ships as `v0.0.46-preview.*` tags off `main`.
-- Dev state lives in a separate home dir, so threads and projects from the installed app are absent.
-  See `AGENTS.md#test-data` for copying a database snapshot.
-- `T3CODE_DEV_AUTH_TOKEN` in a gitignored `.env` gives one reusable dev credential across worktrees.
-  It is an admin secret; keep it out of commits.
-- CONTRIBUTING.md states the maintainers are not seeking outside contributions, and features need
-  prior approval. Maintaining private patches on `mine` avoids that process entirely.
-- Local DMG builds are unsigned, so macOS Gatekeeper needs a manual allow on first launch.
+- `apps/server/src/laneAvatars.ts` — `GET /api/lane-avatars/<slug>.png`, reads
+  `~/.agents/cos/avatars` (override with `T3CODE_LANE_AVATARS_DIR`), slug-validated, 404 on miss.
+- `apps/server/src/server.ts` — one import plus one layer entry.
+- `apps/web/src/components/LaneAvatar.tsx` — slugifies the second `·` segment, renders a
+  `size-4 rounded-full` image, renders nothing when the title has no second segment or the PNG
+  404s.
+- `apps/web/src/components/Sidebar.tsx` — one import, two JSX insertions.
+  Deliberately no field in `packages/contracts/src/settings.ts`: shared contracts widen the rebase
+  surface, and the feature already self-disables per thread.
 
-## Next steps
+Images live at `/Users/harjjotsinghh/.agents/cos/avatars/` (10 PNGs, 256x256). Copyrighted art:
+never commit them here and never push them anywhere.
 
-1. List the nightly bugs worth fixing, each with a repro.
-2. Fix one on `mine`, run the three checks, then build the DMG and install it.
-3. Decide which fixes to send upstream as focused bug-fix PRs.
+Verified 14 Oct 2026 against a dev server on an isolated home dir
+(`/Users/harjjotsinghh/.t3/dev-avatars`, seeded by `vp run migrate-dev-db --base-dir ...`):
+route returns the real bytes, path traversal and unknown names 404, and a Playwright pass found
+6 lane rows with decoded 256x256 faces and ~30 ordinary rows unchanged.
+
+## Next
+
+- To run the fork as the daily driver: `vp run dist:desktop:dmg`, then install the DMG over
+  `/Applications/T3 Code (Nightly).app`. Quitting the installed app kills every running lane, so
+  do it between sessions.
+- Rebase `mine` onto upstream `main` before building; the avatar change touches 2 upstream files
+  by 3 lines each, so conflicts should stay trivial.
